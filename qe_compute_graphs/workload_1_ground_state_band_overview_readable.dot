@@ -1,0 +1,402 @@
+digraph QE_Workload_1_Ground_State_Band_Overview_Readable {
+    graph [
+        label="负载 1：QE 基态 SCF / 能带计算主干图（中文+公式版）",
+        labelloc=t,
+        fontsize=24,
+        fontname="Droid Sans Fallback",
+        rankdir=TB,
+        compound=true,
+        splines=polyline,
+        overlap=false,
+        nodesep=0.55,
+        ranksep=0.75,
+        bgcolor="white"
+    ];
+
+    node [
+        fontname="Droid Sans Fallback",
+        fontsize=13,
+        margin="0.13,0.09",
+        style="rounded,filled",
+        color="#334155",
+        penwidth=1.2,
+        fillcolor="#F8FAFC"
+    ];
+
+    edge [
+        fontname="Droid Sans Fallback",
+        fontsize=10,
+        color="#475569",
+        arrowsize=0.75
+    ];
+
+    subgraph cluster_stage_0 {
+        label="0. 输入与静态准备";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#CBD5E1";
+        style="rounded";
+
+        IN_STRUCT [
+            shape=ellipse,
+            fillcolor="#E0F2FE",
+            label="原子结构\nR_I, cell"
+        ];
+
+        IN_PSEUDO [
+            shape=ellipse,
+            fillcolor="#E0F2FE",
+            label="赝势\nV_loc^I, β_lm^I, D_lm^I"
+        ];
+
+        IN_KPTS [
+            shape=ellipse,
+            fillcolor="#E0F2FE",
+            label="SCF k 点\nk_i, w_i"
+        ];
+
+        IN_RHO [
+            shape=ellipse,
+            fillcolor="#E0F2FE",
+            label="初始电荷密度\nρ_0(r)"
+        ];
+
+        IN_PSI [
+            shape=ellipse,
+            fillcolor="#E0F2FE",
+            label="初始波函数\nψ_0,n,k(G)"
+        ];
+
+        C_GSET [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="倒空间基\nG_set(k)={G | |k+G|²/2 < E_cut}"
+        ];
+
+        C_ION [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="离子势\nV_ion(G)=Σ_I exp(-iG·R_I)V_loc^I(G)"
+        ];
+
+        T_STATIC [
+            shape=note,
+            fillcolor="#F1F5F9",
+            label="静态中间量\nG_set(k), V_ion(G), β, D"
+        ];
+
+        { rank=same; IN_STRUCT; IN_PSEUDO; IN_KPTS; IN_RHO; IN_PSI; }
+    }
+
+    subgraph cluster_stage_1 {
+        label="1. SCF 势函数构造：ρ_t → V_eff";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#CBD5E1";
+        style="rounded";
+
+        L_SCF [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="SCF 外层循环\nt=0..N_scf-1"
+        ];
+
+        C_RHO_FFT [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="电荷 FFT\nρ_t(G)=FFT[ρ_t(r)]"
+        ];
+
+        C_HARTREE [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Hartree 势\nV_H(G)=4πρ_t(G)/|G|²"
+        ];
+
+        C_XC [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="交换相关势\nV_xc(r)=δE_xc[ρ]/δρ(r)"
+        ];
+
+        C_VEFF [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="有效势\nV_eff = V_ion + V_H + V_xc"
+        ];
+
+        T_VEFF [
+            shape=note,
+            fillcolor="#F1F5F9",
+            label="本轮有效势\nV_eff[ρ_t]"
+        ];
+    }
+
+    subgraph cluster_stage_2 {
+        label="2. k 点 / band 内的 Hamiltonian 作用";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#CBD5E1";
+        style="rounded";
+
+        L_K [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="k 点与能带循环\nfor k_i, n"
+        ];
+
+        RD_PSI [
+            shape=parallelogram,
+            fillcolor="#EDE9FE",
+            label="读取当前波函数\nψ_n,k_i(G)"
+        ];
+
+        C_KINETIC [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="动能项\n(Tψ)_G=1/2|k_i+G|²ψ_G"
+        ];
+
+        R_LOCAL [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="局域势卷积\n(V_locψ)_G=Σ_G' V_eff(G-G')ψ_G'"
+        ];
+
+        R_PROJECT [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="非局域投影\np_I,lm=Σ_G β*_I,lm(G)ψ_G"
+        ];
+
+        R_NONLOCAL [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="非局域势项\n(V_nlψ)_G=Σ_I,lm D_I,lm β_I,lm(G)p_I,lm"
+        ];
+
+        C_HPSI [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Hamiltonian 结果\nHψ = Tψ + V_locψ + V_nlψ"
+        ];
+
+        T_HPSI [
+            shape=note,
+            fillcolor="#F1F5F9",
+            label="本轮子空间输入\n{ψ, Hψ}_{k_i,n}"
+        ];
+
+        { rank=same; C_KINETIC; R_LOCAL; R_PROJECT; }
+    }
+
+    subgraph cluster_stage_3 {
+        label="3. 本征求解与电荷密度归约";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#CBD5E1";
+        style="rounded";
+
+        R_DIAG [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="子空间本征求解\nH C = S C ε\n输出 ε_n,k_i, ψ'_n,k_i"
+        ];
+
+        COND_SMEARING [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="占据分支\n是否使用展宽？"
+        ];
+
+        C_OCC [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="占据数\nocc_n,k_i=f(ε_n,k_i, μ, σ)"
+        ];
+
+        C_IFFT [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="波函数 IFFT\nψ'_n,k_i(r)=IFFT[ψ'_n,k_i(G)]"
+        ];
+
+        R_RHO [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="电荷密度归约\nρ_out(r)=Σ_k_i,n w_i occ_n,k_i |ψ'_n,k_i(r)|²"
+        ];
+    }
+
+    subgraph cluster_stage_4 {
+        label="4. 收敛判断与 SCF 输出";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#CBD5E1";
+        style="rounded";
+
+        C_MIX [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="电荷混合\nρ_mix(r)=Mix(ρ_t(r), ρ_out(r))"
+        ];
+
+        COND_CONV [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="SCF 收敛？\n||ρ_out-ρ_t|| < ε_scf"
+        ];
+
+        WR_STATE [
+            shape=parallelogram,
+            fillcolor="#EDE9FE",
+            label="未收敛：写回状态\nρ_{t+1}=ρ_mix, ψ←ψ'"
+        ];
+
+        T_CONVERGED [
+            shape=note,
+            fillcolor="#DCFCE7",
+            label="收敛态\nρ*(r), V_eff[ρ*], ψ*, ε"
+        ];
+
+        OUT_RHO [
+            shape=doublecircle,
+            fillcolor="#DCFCE7",
+            label="输出\nρ*(r)"
+        ];
+
+        OUT_EPS [
+            shape=doublecircle,
+            fillcolor="#DCFCE7",
+            label="输出\nε_n,k"
+        ];
+
+        OUT_PSI [
+            shape=doublecircle,
+            fillcolor="#DCFCE7",
+            label="输出\nψ*_n,k(G)"
+        ];
+
+        { rank=same; OUT_RHO; OUT_EPS; OUT_PSI; }
+    }
+
+    subgraph cluster_stage_5 {
+        label="5. 固定收敛势的能带路径计算";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#CBD5E1";
+        style="rounded";
+
+        IN_BAND_PATH [
+            shape=ellipse,
+            fillcolor="#E0F2FE",
+            label="能带路径\nq_j, j=1..N_path"
+        ];
+
+        L_BAND [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="路径 k 点循环\nfor q_j"
+        ];
+
+        C_BAND_HPSI [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="固定势 Hψ\nH[ρ*]ψ_n,q_j"
+        ];
+
+        R_BAND_DIAG [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="路径点本征求解\nH[ρ*]C = S C ε_band(q_j,n)"
+        ];
+
+        OUT_BAND [
+            shape=doublecircle,
+            fillcolor="#DCFCE7",
+            label="输出\nε_band(q_j,n)"
+        ];
+    }
+
+    LEGEND [
+        shape=note,
+        fillcolor="#F8FAFC",
+        label="图例\n椭圆=输入  矩形=计算  八边形=归约\n菱形=循环/条件  平行四边形=读写  双圆=输出  便签=中间量"
+    ];
+
+    IN_STRUCT -> C_GSET [label="cell,k_i"];
+    IN_KPTS -> C_GSET [label="k_i"];
+    IN_STRUCT -> C_ION [label="R_I"];
+    IN_PSEUDO -> C_ION [label="V_loc^I"];
+    C_GSET -> T_STATIC [label="G_set"];
+    C_ION -> T_STATIC [label="V_ion"];
+    IN_PSEUDO -> T_STATIC [label="β,D"];
+
+    IN_RHO -> L_SCF [label="ρ_0"];
+    IN_PSI -> L_SCF [label="ψ_0"];
+    T_STATIC -> L_SCF [label="静态量"];
+
+    L_SCF -> C_RHO_FFT [label="ρ_t(r)"];
+    C_RHO_FFT -> C_HARTREE [label="ρ_t(G)"];
+    L_SCF -> C_XC [label="ρ_t(r)"];
+    T_STATIC -> C_VEFF [label="V_ion"];
+    C_HARTREE -> C_VEFF [label="V_H"];
+    C_XC -> C_VEFF [label="V_xc"];
+    C_VEFF -> T_VEFF [label="V_eff[ρ_t]"];
+
+    T_VEFF -> L_K [label="V_eff"];
+    IN_KPTS -> L_K [label="k_i,w_i"];
+    L_SCF -> L_K [label="ψ_t"];
+    T_STATIC -> L_K [label="G_set, β, D"];
+    L_K -> RD_PSI [label="k_i,n"];
+    RD_PSI -> C_KINETIC [label="ψ_G"];
+    RD_PSI -> R_LOCAL [label="ψ_G"];
+    RD_PSI -> R_PROJECT [label="ψ_G"];
+    T_STATIC -> C_KINETIC [label="k_i+G"];
+    T_VEFF -> R_LOCAL [label="V_eff"];
+    T_STATIC -> R_PROJECT [label="β"];
+    R_PROJECT -> R_NONLOCAL [label="p_I,lm"];
+    T_STATIC -> R_NONLOCAL [label="D,β"];
+    C_KINETIC -> C_HPSI [label="Tψ"];
+    R_LOCAL -> C_HPSI [label="V_locψ"];
+    R_NONLOCAL -> C_HPSI [label="V_nlψ"];
+    C_HPSI -> T_HPSI [label="Hψ"];
+    RD_PSI -> T_HPSI [label="ψ"];
+
+    T_HPSI -> R_DIAG [label="{ψ,Hψ}"];
+    R_DIAG -> COND_SMEARING [label="ε_n,k_i"];
+    COND_SMEARING -> C_OCC [label="占据规则"];
+    R_DIAG -> C_IFFT [label="ψ'_n,k_i(G)"];
+    C_IFFT -> R_RHO [label="ψ'_n,k_i(r)"];
+    C_OCC -> R_RHO [label="occ_n,k_i"];
+    IN_KPTS -> R_RHO [label="w_i"];
+
+    R_RHO -> C_MIX [label="ρ_out(r)"];
+    L_SCF -> C_MIX [label="ρ_t(r)"];
+    R_RHO -> COND_CONV [label="ρ_out(r)"];
+    L_SCF -> COND_CONV [label="ρ_t(r)"];
+    C_MIX -> WR_STATE [label="ρ_mix"];
+    R_DIAG -> WR_STATE [label="ψ',ε"];
+    WR_STATE -> L_SCF [
+        label="未收敛：下一轮",
+        style=dashed,
+        color="#B45309",
+        constraint=false
+    ];
+
+    COND_CONV -> T_CONVERGED [label="收敛"];
+    T_VEFF -> T_CONVERGED [label="V_eff[ρ*]"];
+    R_DIAG -> T_CONVERGED [label="ψ*,ε"];
+    T_CONVERGED -> OUT_RHO [label="ρ*"];
+    T_CONVERGED -> OUT_EPS [label="ε"];
+    T_CONVERGED -> OUT_PSI [label="ψ*"];
+
+    T_CONVERGED -> L_BAND [label="固定 V_eff[ρ*]"];
+    IN_BAND_PATH -> L_BAND [label="q_j"];
+    T_STATIC -> C_BAND_HPSI [label="G_set,β,D"];
+    L_BAND -> C_BAND_HPSI [label="ψ_n,q_j"];
+    C_BAND_HPSI -> R_BAND_DIAG [label="H[ρ*]ψ"];
+    R_BAND_DIAG -> OUT_BAND [label="ε_band"];
+
+    OUT_BAND -> LEGEND [style=invis];
+}

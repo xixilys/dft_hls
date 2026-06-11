@@ -1,0 +1,40 @@
+&control
+  calculation = 'scf'
+  prefix = 'tin_metal_gate_scf'
+  pseudo_dir = '/usr/share/espresso/pseudo'
+  outdir = './tmp'
+  verbosity = 'high'
+/
+&system
+  ibrav = 0
+  nat = 8
+  ntyp = 2
+  ecutwfc = 50.0
+  ecutrho = 400.0
+  occupations = 'smearing'
+  smearing = 'mv'
+  degauss = 0.02
+/
+&electrons
+  conv_thr = 1.0d-7
+  electron_maxstep = 80
+  mixing_beta = 0.3
+/
+ATOMIC_SPECIES
+  Ti 47.867 ti_pbe_v1.4.uspp.F.UPF
+  N  14.007 N.pbe-n-rrkjus_psl.1.0.0.UPF
+CELL_PARAMETERS angstrom
+  4.240000 0.000000 0.000000
+  0.000000 4.240000 0.000000
+  0.000000 0.000000 4.240000
+ATOMIC_POSITIONS crystal
+  Ti 0.000000 0.000000 0.000000
+  Ti 0.000000 0.500000 0.500000
+  Ti 0.500000 0.000000 0.500000
+  Ti 0.500000 0.500000 0.000000
+  N  0.500000 0.500000 0.500000
+  N  0.500000 0.000000 0.000000
+  N  0.000000 0.500000 0.000000
+  N  0.000000 0.000000 0.500000
+K_POINTS automatic
+  4 4 4 0 0 0

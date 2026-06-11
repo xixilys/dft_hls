@@ -1,0 +1,58 @@
+&control
+  calculation = 'scf'
+  prefix = 'hfo2_oxygen_vacancy_scf'
+  pseudo_dir = '/usr/share/espresso/pseudo'
+  outdir = './tmp'
+  verbosity = 'high'
+  disk_io = 'none'
+/
+&system
+  ibrav = 0
+  nat = 23
+  ntyp = 2
+  ecutwfc = 60.0
+  ecutrho = 480.0
+  occupations = 'smearing'
+  smearing = 'mv'
+  degauss = 0.01
+  nosym = .true.
+/
+&electrons
+  conv_thr = 1.0d-6
+  electron_maxstep = 60
+  mixing_beta = 0.30
+  diagonalization = 'david'
+/
+ATOMIC_SPECIES
+  Hf 178.490 Hf-sp.oncvpsp.upf
+  O  15.9990 O.pbe-rrkjus.UPF
+CELL_PARAMETERS angstrom
+  10.160000 0.000000 0.000000
+  0.000000 5.080000 0.000000
+  0.000000 0.000000 5.080000
+ATOMIC_POSITIONS crystal
+  Hf 0.000000 0.000000 0.000000
+  Hf 0.000000 0.500000 0.500000
+  Hf 0.250000 0.000000 0.500000
+  Hf 0.250000 0.500000 0.000000
+  Hf 0.500000 0.000000 0.000000
+  Hf 0.500000 0.500000 0.500000
+  Hf 0.750000 0.000000 0.500000
+  Hf 0.750000 0.500000 0.000000
+  O  0.125000 0.250000 0.750000
+  O  0.125000 0.750000 0.250000
+  O  0.125000 0.750000 0.750000
+  O  0.375000 0.250000 0.250000
+  O  0.375000 0.250000 0.750000
+  O  0.375000 0.750000 0.250000
+  O  0.375000 0.750000 0.750000
+  O  0.625000 0.250000 0.250000
+  O  0.625000 0.250000 0.750000
+  O  0.625000 0.750000 0.250000
+  O  0.625000 0.750000 0.750000
+  O  0.875000 0.250000 0.250000
+  O  0.875000 0.250000 0.750000
+  O  0.875000 0.750000 0.250000
+  O  0.875000 0.750000 0.750000
+K_POINTS automatic
+  1 2 2 0 0 0

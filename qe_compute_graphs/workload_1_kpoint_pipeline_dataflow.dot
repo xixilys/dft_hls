@@ -1,0 +1,130 @@
+digraph Workload1_KPoint_Pipeline_Dataflow {
+    graph [
+        label="负载 1：同一 SCF 轮内的 k 点流水线与跨 k 点归约",
+        labelloc=t,
+        fontsize=22,
+        fontname="Droid Sans Fallback",
+        rankdir=LR,
+        splines=polyline,
+        nodesep=0.35,
+        ranksep=0.55,
+        bgcolor="white"
+    ];
+
+    node [
+        fontname="Droid Sans Fallback",
+        fontsize=11,
+        margin="0.10,0.06",
+        style="rounded,filled",
+        color="#334155",
+        penwidth=1.1,
+        fillcolor="#F8FAFC"
+    ];
+
+    edge [
+        fontname="Droid Sans Fallback",
+        fontsize=8,
+        color="#475569",
+        arrowsize=0.65
+    ];
+
+    SCF [
+        shape=box,
+        fillcolor="#E0F2FE",
+        label="SCF 第 t 轮\nV_eff[ρ_t] 固定\n提交 k-point batch"
+    ];
+
+    Q [
+        shape=diamond,
+        fillcolor="#FEF3C7",
+        label="FPGA k 点队列\nk0, k1, k2, k3"
+    ];
+
+    subgraph cluster_k0 {
+        label="k0 lane";
+        fontname="Droid Sans Fallback";
+        color="#CBD5E1";
+        style="rounded";
+        k0_init [shape=box, fillcolor="#FFF7ED", label="init_us_2(k0)\nβ_l(k0+G)"];
+        k0_hpsi [shape=box, fillcolor="#FFF7ED", label="Hψ/Sψ(k0)\nTψ+V_locψ+V_NLψ"];
+        k0_over [shape=octagon, fillcolor="#FCE7F3", label="overlap(k0)\nH_ij, S_ij"];
+        k0_diag [shape=octagon, fillcolor="#FCE7F3", label="cdiaghg(k0)\nH C = S C ε"];
+        k0_upd [shape=box, fillcolor="#FFF7ED", label="update(k0)\nresidual"];
+        k0_rho [shape=octagon, fillcolor="#FCE7F3", label="ρ_k0(r)\nΣ_n w_k occ |ψ|²"];
+    }
+
+    subgraph cluster_k1 {
+        label="k1 lane";
+        fontname="Droid Sans Fallback";
+        color="#CBD5E1";
+        style="rounded";
+        k1_init [shape=box, fillcolor="#FFF7ED", label="init_us_2(k1)"];
+        k1_hpsi [shape=box, fillcolor="#FFF7ED", label="Hψ/Sψ(k1)"];
+        k1_over [shape=octagon, fillcolor="#FCE7F3", label="overlap(k1)"];
+        k1_diag [shape=octagon, fillcolor="#FCE7F3", label="cdiaghg(k1)"];
+        k1_upd [shape=box, fillcolor="#FFF7ED", label="update(k1)"];
+        k1_rho [shape=octagon, fillcolor="#FCE7F3", label="ρ_k1(r)"];
+    }
+
+    subgraph cluster_k2 {
+        label="k2 lane";
+        fontname="Droid Sans Fallback";
+        color="#CBD5E1";
+        style="rounded";
+        k2_init [shape=box, fillcolor="#FFF7ED", label="init_us_2(k2)"];
+        k2_hpsi [shape=box, fillcolor="#FFF7ED", label="Hψ/Sψ(k2)"];
+        k2_over [shape=octagon, fillcolor="#FCE7F3", label="overlap(k2)"];
+        k2_diag [shape=octagon, fillcolor="#FCE7F3", label="cdiaghg(k2)"];
+        k2_upd [shape=box, fillcolor="#FFF7ED", label="update(k2)"];
+        k2_rho [shape=octagon, fillcolor="#FCE7F3", label="ρ_k2(r)"];
+    }
+
+    subgraph cluster_k3 {
+        label="k3 lane";
+        fontname="Droid Sans Fallback";
+        color="#CBD5E1";
+        style="rounded";
+        k3_init [shape=box, fillcolor="#FFF7ED", label="init_us_2(k3)"];
+        k3_hpsi [shape=box, fillcolor="#FFF7ED", label="Hψ/Sψ(k3)"];
+        k3_over [shape=octagon, fillcolor="#FCE7F3", label="overlap(k3)"];
+        k3_diag [shape=octagon, fillcolor="#FCE7F3", label="cdiaghg(k3)"];
+        k3_upd [shape=box, fillcolor="#FFF7ED", label="update(k3)"];
+        k3_rho [shape=octagon, fillcolor="#FCE7F3", label="ρ_k3(r)"];
+    }
+
+    BARRIER [
+        shape=diamond,
+        fillcolor="#FEF3C7",
+        label="跨 k 点归约 barrier\n等待所有 ρ_k\nρ_out(r)=Σ_k ρ_k(r)"
+    ];
+
+    POST [
+        shape=box,
+        fillcolor="#FFF7ED",
+        label="sum_band → newd → v_of_rho → mix_rho\n生成下一轮 ρ_mix / V_eff"
+    ];
+
+    NEXT [
+        shape=box,
+        fillcolor="#DCFCE7",
+        label="SCF 第 t+1 轮\n或收敛退出"
+    ];
+
+    SCF -> Q;
+    Q -> k0_init;
+    Q -> k1_init;
+    Q -> k2_init;
+    Q -> k3_init;
+
+    k0_init -> k0_hpsi -> k0_over -> k0_diag -> k0_upd -> k0_rho;
+    k1_init -> k1_hpsi -> k1_over -> k1_diag -> k1_upd -> k1_rho;
+    k2_init -> k2_hpsi -> k2_over -> k2_diag -> k2_upd -> k2_rho;
+    k3_init -> k3_hpsi -> k3_over -> k3_diag -> k3_upd -> k3_rho;
+
+    k0_rho -> BARRIER;
+    k1_rho -> BARRIER;
+    k2_rho -> BARRIER;
+    k3_rho -> BARRIER;
+    BARRIER -> POST -> NEXT;
+}
+

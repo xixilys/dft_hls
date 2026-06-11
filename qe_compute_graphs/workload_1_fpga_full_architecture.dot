@@ -1,0 +1,135 @@
+digraph Workload1_FPGA_Full_Architecture {
+    graph [
+        label="负载 1：CPU + PCIe + FPGA/HBM 完整架构",
+        labelloc=t,
+        fontsize=22,
+        fontname="Droid Sans Fallback",
+        rankdir=LR,
+        splines=polyline,
+        nodesep=0.55,
+        ranksep=0.65,
+        bgcolor="white"
+    ];
+
+    node [
+        fontname="Droid Sans Fallback",
+        fontsize=12,
+        margin="0.12,0.08",
+        style="rounded,filled",
+        color="#334155",
+        penwidth=1.2,
+        fillcolor="#F8FAFC"
+    ];
+
+    edge [
+        fontname="Droid Sans Fallback",
+        fontsize=9,
+        color="#475569",
+        arrowsize=0.7
+    ];
+
+    HOST [
+        shape=box,
+        fillcolor="#E0F2FE",
+        label="Host CPU / QE 全局控制\nSCF 外层、I/O、初始化、收敛策略\n提交 SCF batch descriptor"
+    ];
+
+    PCIE [
+        shape=box,
+        fillcolor="#DBEAFE",
+        label="PCIe 批量接口\n批量搬运：ψ, ρ, V_eff, β, D\n状态回传：residual, ρ_out, ε_n,k"
+    ];
+
+    subgraph cluster_fpga {
+        label="FPGA Card + HBM";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#94A3B8";
+        style="rounded";
+
+        CTRL [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="FPGA 本地控制核 / 微调度器\nk 点任务队列\nDavidson 局部状态\nbuffer ping-pong\nbarrier 管理"
+        ];
+
+        HBM [
+            shape=cylinder,
+            fillcolor="#DBEAFE",
+            label="HBM 驻留数据\nψ(G), Hψ, Sψ, ψ_new\nV_eff, β, D\nρ_k, ρ_out, H_ij, S_ij"
+        ];
+
+        KQUEUE [
+            shape=box,
+            fillcolor="#FEF3C7",
+            label="k-point work queue\nk0, k1, ..., kB\n同一 SCF 轮内 V_eff 固定"
+        ];
+
+        HPSI [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Hψ 复合数据通路\nTψ + V_locψ + V_NLψ\nFFT / vector / projector"
+        ];
+
+        OVERLAP [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="overlap / Gram 归约\nH_ij=<ψ_i|Hψ_j>\nS_ij=<ψ_i|Sψ_j>"
+        ];
+
+        DENSE [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="cdiaghg dense block\nH C = S C ε\n小/中型子空间矩阵"
+        ];
+
+        UPDATE [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="update / residual\nr = Hψ - εSψ\n决定 Davidson 是否继续"
+        ];
+
+        RHOK [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="partial density\nρ_k(r)=Σ_n w_k occ_n,k |ψ_n,k(r)|²"
+        ];
+
+        BARRIER [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="跨 k 点 barrier\n等待所有 k 点完成\nρ_out(r)=Σ_k ρ_k(r)"
+        ];
+
+        DENSITY [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="density / potential path\nsum_band → newd → v_of_rho → mix_rho\n生成下一轮 ρ_mix / V_eff"
+        ];
+    }
+
+    OUT [
+        shape=box,
+        fillcolor="#DCFCE7",
+        label="返回 Host / 下一轮 SCF\nρ_out, ρ_mix, residual, ε_n,k, 状态码"
+    ];
+
+    HOST -> PCIE [label="SCF batch descriptor"];
+    PCIE -> CTRL [label="descriptor / command"];
+    PCIE -> HBM [label="bulk data", constraint=false];
+    CTRL -> KQUEUE [label="发射 k 任务"];
+    KQUEUE -> HPSI;
+    HPSI -> OVERLAP;
+    OVERLAP -> DENSE;
+    DENSE -> UPDATE;
+    UPDATE -> HPSI [label="未收敛：新 trial", style=dashed, color="#B45309"];
+    UPDATE -> RHOK [label="收敛 ψ_n,k"];
+    RHOK -> BARRIER;
+    BARRIER -> DENSITY;
+    DENSITY -> HBM [label="下一轮驻留数据", style=dashed, color="#0369A1", constraint=false];
+    DENSITY -> OUT;
+
+    HBM -> HPSI [label="ψ, V_eff, β, D", style=dotted, constraint=false];
+    HBM -> OVERLAP [label="ψ, Hψ, Sψ", style=dotted, constraint=false];
+    HBM -> RHOK [label="ψ_n,k(r)", style=dotted, constraint=false];
+}

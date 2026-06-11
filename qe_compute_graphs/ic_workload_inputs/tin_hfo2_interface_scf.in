@@ -1,0 +1,57 @@
+&control
+  calculation = 'scf'
+  prefix = 'tin_hfo2_interface_scf'
+  pseudo_dir = '/usr/share/espresso/pseudo'
+  outdir = './tmp'
+  verbosity = 'high'
+  disk_io = 'none'
+/
+&system
+  ibrav = 0
+  nat = 20
+  ntyp = 4
+  ecutwfc = 55.0
+  ecutrho = 440.0
+  occupations = 'smearing'
+  smearing = 'mv'
+  degauss = 0.02
+  nosym = .true.
+/
+&electrons
+  conv_thr = 1.0d-6
+  electron_maxstep = 60
+  mixing_beta = 0.25
+  diagonalization = 'david'
+/
+ATOMIC_SPECIES
+  Ti 47.867 ti_pbe_v1.4.uspp.F.UPF
+  N  14.007 N.pbe-n-rrkjus_psl.1.0.0.UPF
+  Hf 178.490 Hf-sp.oncvpsp.upf
+  O  15.9990 O.pbe-rrkjus.UPF
+CELL_PARAMETERS angstrom
+  5.080000 0.000000 0.000000
+  0.000000 5.080000 0.000000
+  0.000000 0.000000 16.000000
+ATOMIC_POSITIONS crystal
+  Ti 0.000000 0.000000 0.060000
+  Ti 0.500000 0.500000 0.060000
+  N  0.500000 0.000000 0.140000
+  N  0.000000 0.500000 0.140000
+  Ti 0.000000 0.500000 0.220000
+  Ti 0.500000 0.000000 0.220000
+  N  0.000000 0.000000 0.300000
+  N  0.500000 0.500000 0.300000
+  O  0.250000 0.000000 0.400000
+  O  0.750000 0.500000 0.400000
+  Hf 0.000000 0.000000 0.480000
+  Hf 0.500000 0.500000 0.480000
+  O  0.000000 0.250000 0.540000
+  O  0.500000 0.750000 0.540000
+  O  0.250000 0.500000 0.660000
+  O  0.750000 0.000000 0.660000
+  Hf 0.250000 0.250000 0.720000
+  Hf 0.750000 0.750000 0.720000
+  O  0.000000 0.750000 0.800000
+  O  0.500000 0.250000 0.800000
+K_POINTS automatic
+  2 2 1 0 0 0

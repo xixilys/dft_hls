@@ -1,0 +1,198 @@
+digraph Workload1_FPGA_Architecture_Mapping {
+    graph [
+        label="负载 1：QE ground-state SCF 组合式 FPGA 架构流程图",
+        labelloc=t,
+        fontsize=22,
+        fontname="Droid Sans Fallback",
+        rankdir=TB,
+        compound=true,
+        splines=polyline,
+        nodesep=0.42,
+        ranksep=0.70,
+        bgcolor="white"
+    ];
+
+    node [
+        fontname="Droid Sans Fallback",
+        fontsize=12,
+        margin="0.12,0.08",
+        style="rounded,filled",
+        color="#334155",
+        penwidth=1.2,
+        fillcolor="#F8FAFC"
+    ];
+
+    edge [
+        fontname="Droid Sans Fallback",
+        fontsize=9,
+        color="#475569",
+        arrowsize=0.7
+    ];
+
+    subgraph cluster_input {
+        label="第 0 层：输入、HBM 驻留与批量调度";
+        fontname="Droid Sans Fallback";
+        fontsize=15;
+        color="#CBD5E1";
+        style="rounded";
+        rank=same;
+
+        HOST [
+            shape=box,
+            fillcolor="#E0F2FE",
+            label="Host / QE 控制侧\n输入 batch：ρ_t, V_eff, ψ_t(G), β, D, k_i\n输出接收：ε_n,k, ψ'_n,k, ρ_out, ρ_mix"
+        ];
+
+        HBM [
+            shape=cylinder,
+            fillcolor="#DBEAFE",
+            label="FPGA + HBM / Memory-centric\n驻留：ψ(G), Hψ, Sψ, ρ(r/G), β(k+G)\n按 k 点 / band / trial 批量供数"
+        ];
+
+        CTRL [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="SCF / k 点 / band 调度 FSM\n循环：t, k_i, band, trial\n对应：L_SCF, L_CBANDS, L_DAVIDSON"
+        ];
+    }
+
+    subgraph cluster_hpsi_parallel {
+        label="第 1 层：Hψ 作用的并行子引擎";
+        fontname="Droid Sans Fallback";
+        fontsize=15;
+        color="#94A3B8";
+        style="rounded";
+        rank=same;
+
+        KINETIC [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="动能 spectral SIMD 管线\n(Tψ)_G = 1/2 |k+G|² ψ_G\n结构：SIMD + Loop Pipeline"
+        ];
+
+        VLOC [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="FFT / 局域势管线\nψ(G) ⇄ ψ(r)\nV_loc(r)ψ(r)\n结构：Streaming + Pipeline"
+        ];
+
+        PROJECT [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="非局域 projector 归约\np_l = <β_l | ψ>\n结构：Multi-PE + Reduction Tree"
+        ];
+
+        NONLOCAL [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="非局域势回写\nV_NLψ = Σ_l D_l β_l p_l\n结构：Gather/Scatter + Reduction"
+        ];
+    }
+
+    subgraph cluster_cbands_flow {
+        label="第 2 层：cegterg / Davidson 子空间求解流程";
+        fontname="Droid Sans Fallback";
+        fontsize=15;
+        color="#94A3B8";
+        style="rounded";
+        rank=same;
+
+        HPSI_SUM [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Hψ 合成\nHψ = Tψ + V_locψ + V_NLψ\n对应热点：h_psi"
+        ];
+
+        SPSI [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Sψ / overlap 作用\n输出 Sψ_trial\n对应热点：s_psi"
+        ];
+
+        OVERLAP [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="Gram / overlap 矩阵构造\nH_ij=<ψ_i|H|ψ_j>\nS_ij=<ψ_i|S|ψ_j>\n对应热点：cegterg:over"
+        ];
+
+        CDIAGHG [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="cdiaghg 子空间求解\nH C = S C ε\n结构：Tiled dense block / systolic-like"
+        ];
+
+        UPDATE [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Ritz / residual 更新\nr = Hψ - εSψ\n未收敛：生成新 trial\n收敛：输出 ψ'_n,k"
+        ];
+    }
+
+    subgraph cluster_density_flow {
+        label="第 3 层：电荷密度、augmentation 与势更新";
+        fontname="Droid Sans Fallback";
+        fontsize=15;
+        color="#94A3B8";
+        style="rounded";
+        rank=same;
+
+        SUMBAND [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="sum_band 电荷密度归约\nρ(r)=Σ_{k,n} w_k occ_n,k |ψ_n,k(r)|²\n结构：Multi-PE + Reduction Tree"
+        ];
+
+        NEWD [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="newd / augmentation\nprojector 密度修正 + addusdens\n结构：Gather/Scatter + Reduction"
+        ];
+
+        VOFRHO [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="v_of_rho 势更新\nV_H(G)=4πρ(G)/|G|²\nV_xc[ρ]\n结构：FFT Pipeline + scalar map"
+        ];
+
+        MIXRHO [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="mix_rho 混合与收敛\nρ_mix = Mix(ρ_t, ρ_out)\n结构：SIMD + Reduction Tree + FSM"
+        ];
+    }
+
+    OUT [
+        shape=box,
+        fillcolor="#DCFCE7",
+        label="输出给下一 SCF 轮或 QE 上层\nε_n,k, ψ'_n,k(G), ρ_out, ρ_mix, residual"
+    ];
+
+    { rank=same; HOST; HBM; CTRL; }
+    { rank=same; KINETIC; VLOC; PROJECT; NONLOCAL; }
+    { rank=same; HPSI_SUM; SPSI; OVERLAP; CDIAGHG; UPDATE; }
+    { rank=same; SUMBAND; NEWD; VOFRHO; MIXRHO; }
+
+    HOST -> HBM [constraint=false];
+    HBM -> CTRL [constraint=false];
+
+    CTRL -> KINETIC [label="ψ_G, k_i+G"];
+    CTRL -> VLOC [label="ψ(G), V_loc"];
+    CTRL -> PROJECT [label="ψ(G), β"];
+    PROJECT -> NONLOCAL [label="p_l", constraint=false];
+
+    KINETIC -> HPSI_SUM [label="Tψ"];
+    VLOC -> HPSI_SUM [label="V_locψ"];
+    NONLOCAL -> HPSI_SUM [label="V_NLψ"];
+
+    CTRL -> SPSI [label="ψ_trial"];
+    HPSI_SUM -> OVERLAP [label="Hψ", constraint=false];
+    SPSI -> OVERLAP [label="Sψ", constraint=false];
+    OVERLAP -> CDIAGHG [label="H_ij, S_ij", constraint=false];
+    CDIAGHG -> UPDATE [label="ε, C", constraint=false];
+    UPDATE -> SUMBAND [label="收敛 ψ'_n,k"];
+    SUMBAND -> NEWD [label="ρ_out", constraint=false];
+    NEWD -> VOFRHO [label="ρ + augmentation", constraint=false];
+    VOFRHO -> MIXRHO [label="V_eff[ρ]", constraint=false];
+    MIXRHO -> OUT [label="ρ_mix / residual"];
+
+}

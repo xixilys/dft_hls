@@ -1,0 +1,36 @@
+# Vitis HLS / Vivado generated projects
+*_prj/
+.autopilot/
+.Xil/
+.ipcache/
+ip_user_files/
+xsim.dir/
+
+# HLS/Vivado generated outputs and logs
+*.jou
+*.log
+*.str
+*.wdb
+*.vcd
+*.vpd
+*.rpt
+*.xml
+*.json
+*.pb
+
+# C/C++ build artifacts
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+Desktop.ini

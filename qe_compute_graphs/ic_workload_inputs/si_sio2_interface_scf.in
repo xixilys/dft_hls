@@ -1,0 +1,53 @@
+&control
+  calculation = 'scf'
+  prefix = 'si_sio2_interface_scf'
+  pseudo_dir = '/usr/share/espresso/pseudo'
+  outdir = './tmp'
+  verbosity = 'high'
+  disk_io = 'none'
+/
+&system
+  ibrav = 0
+  nat = 20
+  ntyp = 2
+  ecutwfc = 50.0
+  ecutrho = 400.0
+  occupations = 'fixed'
+  nosym = .true.
+/
+&electrons
+  conv_thr = 1.0d-6
+  electron_maxstep = 60
+  mixing_beta = 0.25
+  diagonalization = 'david'
+/
+ATOMIC_SPECIES
+  Si 28.0855 Si.pbe-n-rrkjus_psl.1.0.0.UPF
+  O  15.9990 O.pbe-rrkjus.UPF
+CELL_PARAMETERS angstrom
+  5.431000 0.000000 0.000000
+  0.000000 5.431000 0.000000
+  0.000000 0.000000 16.000000
+ATOMIC_POSITIONS crystal
+  Si 0.000000 0.000000 0.050000
+  Si 0.500000 0.500000 0.050000
+  Si 0.250000 0.250000 0.140000
+  Si 0.750000 0.750000 0.140000
+  Si 0.000000 0.500000 0.230000
+  Si 0.500000 0.000000 0.230000
+  Si 0.250000 0.750000 0.320000
+  Si 0.750000 0.250000 0.320000
+  Si 0.000000 0.000000 0.460000
+  Si 0.500000 0.500000 0.460000
+  Si 0.250000 0.250000 0.620000
+  Si 0.750000 0.750000 0.620000
+  O  0.250000 0.000000 0.410000
+  O  0.750000 0.500000 0.410000
+  O  0.000000 0.250000 0.530000
+  O  0.500000 0.750000 0.530000
+  O  0.250000 0.500000 0.700000
+  O  0.750000 0.000000 0.700000
+  O  0.000000 0.750000 0.780000
+  O  0.500000 0.250000 0.780000
+K_POINTS automatic
+  2 2 1 0 0 0

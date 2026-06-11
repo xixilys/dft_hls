@@ -1,0 +1,260 @@
+digraph Workload_1_C_Bands_Expanded {
+    graph [
+        label="负载 1 热点展开：QE c_bands 计时层级与计算图节点对应",
+        labelloc=t,
+        fontsize=22,
+        fontname="Droid Sans Fallback",
+        rankdir=TB,
+        compound=true,
+        splines=polyline,
+        nodesep=0.45,
+        ranksep=0.58,
+        bgcolor="white"
+    ];
+
+    node [
+        fontname="Droid Sans Fallback",
+        fontsize=12,
+        margin="0.12,0.08",
+        style="rounded,filled",
+        color="#334155",
+        penwidth=1.2,
+        fillcolor="#F8FAFC"
+    ];
+
+    edge [
+        fontname="Droid Sans Fallback",
+        fontsize=9,
+        color="#475569",
+        arrowsize=0.7
+    ];
+
+    IN_ELECTRONS [
+        shape=ellipse,
+        fillcolor="#E0F2FE",
+        label="electrons 输入\nρ_t(r), V_eff[ρ_t]\nk_i,w_i, ψ_t, β, D"
+    ];
+
+    subgraph cluster_electrons {
+        label="QE 父计时区间：electrons（SCF 电子迭代主体）";
+        fontname="Droid Sans Fallback";
+        fontsize=16;
+        color="#CBD5E1";
+        style="rounded";
+
+        L_SCF [
+            shape=diamond,
+            fillcolor="#FEF3C7",
+            label="SCF 当前轮\nt = 0..N_scf-1"
+        ];
+
+        subgraph cluster_cbands {
+            label="Called by electrons: c_bands\n每轮 SCF 的 k 点 / band 求解外壳";
+            fontname="Droid Sans Fallback";
+            fontsize=15;
+            color="#94A3B8";
+            style="rounded";
+
+            L_CBANDS [
+                shape=diamond,
+                fillcolor="#FEF3C7",
+                label="c_bands 外层循环\nfor k_i, band 子空间\nTiN: 6.830s / 12 calls\nHfO2: 3.703s / 10 calls"
+            ];
+
+            C_INIT_US [
+                shape=box,
+                fillcolor="#FFF7ED",
+                label="init_us_2\n准备非局域投影\nβ_l(k_i+G)"
+            ];
+
+            T_TRIAL [
+                shape=note,
+                fillcolor="#F1F5F9",
+                label="trial 子空间向量\nψ_trial(G)"
+            ];
+
+            subgraph cluster_cegterg {
+                label="Called by c_bands: cegterg / *egterg\nDavidson 迭代本征求解，位于计算图 R_DIAG 内部";
+                fontname="Droid Sans Fallback";
+                fontsize=14;
+                color="#64748B";
+                style="rounded";
+
+                L_DAVIDSON [
+                    shape=diamond,
+                    fillcolor="#FEF3C7",
+                    label="cegterg 迭代循环\n直到 band 残差收敛\nTiN: 6.513s / 120 calls\nHfO2: 3.483s / 40 calls"
+                ];
+
+                C_SPSI [
+                    shape=box,
+                    fillcolor="#FFF7ED",
+                    label="s_psi_acc\n计算 overlap 作用\nSψ_trial"
+                ];
+
+                R_OVERLAP [
+                    shape=octagon,
+                    fillcolor="#FCE7F3",
+                    label="cegterg:over\n子空间投影归约\nH_ij=<ψ_i|H|ψ_j>\nS_ij=<ψ_i|S|ψ_j>"
+                ];
+
+                R_CDIAGHG [
+                    shape=octagon,
+                    fillcolor="#FCE7F3",
+                    label="cdiaghg\n子空间广义本征问题\nH C = S C ε\nTiN: 2.647s\nHfO2: 1.030s"
+                ];
+
+                C_UPDATE [
+                    shape=box,
+                    fillcolor="#FFF7ED",
+                    label="cegterg:update\n更新 Ritz 向量与残差\nr = Hψ - εSψ"
+                ];
+
+                C_GPSI [
+                    shape=box,
+                    fillcolor="#FFF7ED",
+                    label="g_psi\n残差预条件\n生成新搜索方向"
+                ];
+
+                C_LAST [
+                    shape=box,
+                    fillcolor="#FFF7ED",
+                    label="cegterg:last\n最终旋转与收敛态整理"
+                ];
+
+                subgraph cluster_hpsi {
+                    label="Called by *egterg: h_psi\nHamiltonian 作用，计算图 C_HPSI";
+                    fontname="Droid Sans Fallback";
+                    fontsize=13;
+                    color="#475569";
+                    style="rounded";
+
+                    C_HPSI_ENTRY [
+                        shape=box,
+                        fillcolor="#FFF7ED",
+                        label="h_psi_gpu\n输入 ψ_trial\n输出 Hψ_trial\nTiN: 1.753s\nHfO2: 1.350s"
+                    ];
+
+                    C_KINETIC [
+                        shape=box,
+                        fillcolor="#FFF7ED",
+                        label="动能项\n(Tψ)_G = 1/2 |k+G|² ψ_G\nQE: g2kin(i)*psi(i)"
+                    ];
+
+                    R_LOCAL [
+                        shape=octagon,
+                        fillcolor="#FCE7F3",
+                        label="vloc_psi\n局域势作用\nV_locψ\nTiN: 1.100s\nHfO2: 0.917s"
+                    ];
+
+                    R_PROJECT [
+                        shape=octagon,
+                        fillcolor="#FCE7F3",
+                        label="h_psi:calbec / calbec\n非局域投影\np_l=<β_l|ψ>"
+                    ];
+
+                    R_NONLOCAL [
+                        shape=octagon,
+                        fillcolor="#FCE7F3",
+                        label="add_vuspsi\n非局域势回写\nV_NLψ=Σ_l D_l β_l p_l\nTiN: 0.577s\nHfO2: 0.380s"
+                    ];
+
+                    T_HPSI [
+                        shape=note,
+                        fillcolor="#F1F5F9",
+                        label="Hamiltonian 结果\nHψ = Tψ + V_locψ + V_NLψ"
+                    ];
+                }
+            }
+        }
+
+        R_SUM_BAND [
+            shape=octagon,
+            fillcolor="#FCE7F3",
+            label="Called by electrons: sum_band\n电荷密度归约\nρ_out(r)=Σ_k,n w_k occ_n,k |ψ_n,k(r)|²\nTiN: 1.157s\nHfO2: 0.550s"
+        ];
+
+        C_NEWD [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Called by electrons: newd\nUSPP / augmentation 密度更新\nTiN: 0.450s\nHfO2: 0.150s"
+        ];
+
+        C_V_OF_RHO [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Called by electrons: v_of_rho\nρ_t → V_eff\nV_H(G)=4πρ(G)/|G|², V_xc[ρ]"
+        ];
+
+        C_MIX_RHO [
+            shape=box,
+            fillcolor="#FFF7ED",
+            label="Called by electrons: mix_rho\n电荷混合与收敛判断\nρ_mix=Mix(ρ_t,ρ_out)"
+        ];
+    }
+
+    OUT_ELECTRONS [
+        shape=doublecircle,
+        fillcolor="#DCFCE7",
+        label="electrons 输出\nρ_out / ρ_mix, ε_n,k, ψ'_n,k"
+    ];
+
+    NOTE_TIMING [
+        shape=note,
+        fillcolor="#FFFBEB",
+        label="读图规则\n父子计时项不能相加。\n百分比只能在同一父节点下比较。\nc_bands 包含 cegterg；cegterg 包含 h_psi 与 cdiaghg；h_psi 包含 vloc_psi 与 add_vuspsi。"
+    ];
+
+    IN_ELECTRONS -> L_SCF [label="当前 SCF 状态"];
+    L_SCF -> L_CBANDS [label="ψ_t, k_i, V_eff"];
+    L_CBANDS -> C_INIT_US [label="k_i+G, β"];
+    C_INIT_US -> T_TRIAL [label="β(k_i+G)"];
+    L_CBANDS -> T_TRIAL [label="ψ_n,k_i(G)"];
+    T_TRIAL -> L_DAVIDSON [label="初始 trial"];
+
+    L_DAVIDSON -> C_HPSI_ENTRY [label="ψ_trial"];
+    C_HPSI_ENTRY -> C_KINETIC [label="ψ_G"];
+    C_HPSI_ENTRY -> R_LOCAL [label="ψ_G, V_eff"];
+    C_HPSI_ENTRY -> R_PROJECT [label="ψ_G, β"];
+    R_PROJECT -> R_NONLOCAL [label="p_l"];
+    C_KINETIC -> T_HPSI [label="Tψ"];
+    R_LOCAL -> T_HPSI [label="V_locψ"];
+    R_NONLOCAL -> T_HPSI [label="V_NLψ"];
+
+    L_DAVIDSON -> C_SPSI [label="ψ_trial"];
+    T_HPSI -> R_OVERLAP [label="Hψ"];
+    C_SPSI -> R_OVERLAP [label="Sψ"];
+    R_OVERLAP -> R_CDIAGHG [label="H_ij, S_ij"];
+    R_CDIAGHG -> C_UPDATE [label="ε, C"];
+    T_HPSI -> C_UPDATE [label="Hψ"];
+    C_SPSI -> C_UPDATE [label="Sψ"];
+    C_UPDATE -> C_GPSI [label="残差 r"];
+    C_GPSI -> L_DAVIDSON [
+        label="新搜索方向",
+        style=dashed,
+        color="#B45309"
+    ];
+    C_UPDATE -> C_LAST [label="残差收敛"];
+    C_LAST -> R_SUM_BAND [label="ψ'_n,k, ε_n,k"];
+
+    R_SUM_BAND -> C_NEWD [label="ρ_out 与 augmentation 贡献"];
+    R_SUM_BAND -> C_MIX_RHO [label="ρ_out"];
+    C_NEWD -> C_MIX_RHO [label="增强密度"];
+    C_V_OF_RHO -> L_CBANDS [
+        label="下一轮 V_eff[ρ_t]",
+        style=dashed,
+        color="#B45309",
+        constraint=false
+    ];
+    C_MIX_RHO -> C_V_OF_RHO [
+        label="未收敛：ρ_{t+1}",
+        style=dashed,
+        color="#B45309",
+        constraint=false
+    ];
+    C_MIX_RHO -> OUT_ELECTRONS [label="收敛或下一轮状态"];
+
+    L_CBANDS -> NOTE_TIMING [style=dotted, label="父项"];
+    L_DAVIDSON -> NOTE_TIMING [style=dotted, label="子项"];
+    C_HPSI_ENTRY -> NOTE_TIMING [style=dotted, label="孙项"];
+}
